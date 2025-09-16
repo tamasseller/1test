@@ -1,4 +1,4 @@
-OUTPUT = pet-meta-test
+OUTPUT = 1test-meta-test
 
 # Library sources
 
@@ -7,12 +7,15 @@ OUTPUT = pet-meta-test
 SOURCES += TestGroups.cpp
 SOURCES += TestMock.cpp
 SOURCES += TestNoGroup.cpp
-SOURCES += TestFailureInjector.cpp
 SOURCES += TestGenericSuite.cpp
 
 # Test support
 
 SOURCES += TestMain.cpp
+
+# Library
+
+SOURCES += ../TestRunner.cpp
 
 # Includes
 
@@ -35,5 +38,4 @@ LIBS += gcov
 
 LD=$(CXX) 
 
-include ../../mod.mk
-include ../ultimate-makefile/Makefile.ultimate	
+include ./ultimate-makefile/Makefile.ultimate	

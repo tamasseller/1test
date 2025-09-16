@@ -17,8 +17,8 @@
  *
  *******************************************************************************/
 
-#include "1test/Test.h"
-#include "1test/Mock.h"
+#include "Test.h"
+#include "Mock.h"
 
 TEST_GROUP(Mock) {};
 

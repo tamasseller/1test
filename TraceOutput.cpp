@@ -18,61 +18,34 @@
  *******************************************************************************/
 
 #include "TraceOutput.h"
-#include "ubiquitous/Trace.h"
+#include "Trace.h"
 
-using namespace pet;
-
-typedef Trace<TestTraceTag> trace;
+using namespace test;
 
 TraceOutput TraceOutput::instance;
 
-void TraceOutput::reportProgress(const char* name, bool synth) {
-    trace::info() << "Completed test #" << ++testCounter << ": " << (synth ? "synthetic test based on " : "regular test ") << name;
+void TraceOutput::reportProgress(const char* name) {
+    trace::info() << "Completed test #" << ++testCounter << ": " << name;
 }
 
-void TraceOutput::reportTestFailure(uint32_t rerunIdx, const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char *text)
+void TraceOutput::reportTestFailure(const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char *text)
 {
-    if(rerunIdx)
-    {
-        trace::warn() << pet::endl << "Synthetic test #" << rerunIdx << " based on '" << testName << "' (" << sourceInfo <<  ")" << pet::endl << pet::endl
-            << "    failed at " << failureSourceInfo << ((text) ? ": " : "") << ((text) ? text : "") << pet::endl;
-    }
-    else
-    {
-        trace::warn() << pet::endl << "Test '" << testName << "' (" << sourceInfo <<  ")" << pet::endl << pet::endl
-            << "    failed at " << failureSourceInfo << ((text) ? ": " : "") << ((text) ? text : "") << pet::endl;
-    }
+    trace::warn() << test::endl << "Test '" << testName << "' (" << sourceInfo <<  ")" << test::endl << test::endl
+        << "    failed at " << failureSourceInfo << ((text) ? ": " : "") << ((text) ? text : "") << test::endl;
 }
 
-void TraceOutput::reportFinal(uint32_t normal, uint32_t failure, uint32_t synthetic)
+void TraceOutput::reportFinal(uint32_t normal, uint32_t failure)
 {
     if(failure)
     {
-        if(synthetic)
-        {
-            trace::info() << pet::endl << "ERROR: " << failure << " of " << normal << " regular and " << synthetic << " synthetic tests failed !" << pet::endl;
-        }
-        else
-        {
-            trace::info() << pet::endl << "ERROR: " << failure << " of " << normal << " tests failed !" << pet::endl;
-        }
+        trace::info() << test::endl << "ERROR: " << failure << " of " << normal << " tests failed !" << test::endl;
+    }
+    else if(normal)
+    {
+        trace::info() << test::endl << "OK: all " << normal << " tests have been ran successfully." << test::endl;
     }
     else
     {
-        if(normal)
-        {
-            if(synthetic)
-            {
-                trace::info() << pet::endl << "OK: all " << normal << " regular and " << synthetic << " synthetic tests have been ran successfully." << pet::endl;
-            }
-            else
-            {
-                trace::info() << pet::endl << "OK: all " << normal << " tests have been ran successfully." << pet::endl;
-            }
-        }
-        else
-        {
-            trace::info() << pet::endl << "No tests registered to run !" << pet::endl;
-        }
+        trace::info() << test::endl << "No tests registered to run !" << test::endl;
     }
 }

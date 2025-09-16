@@ -22,7 +22,7 @@
 #include <iostream>
 #include <iomanip>
 
-using namespace pet;
+using namespace test;
 
 PrintfOutput PrintfOutput::instance;
 
@@ -31,63 +31,27 @@ void PrintfOutput::reportProgress()
     std::cout << ((++nDots % 64 == 0) ? ".\n" : ".") << std::flush;
 }
 
-void PrintfOutput::reportTestFailure(uint32_t rerunIdx, const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char *text)
+void PrintfOutput::reportTestFailure(const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char *text)
 {
-    std::cout << std::endl;
-
-    if(rerunIdx)
-    {
-        std::cout << "Synthetic test #" << rerunIdx << " based on '";
-    }
-    else
-    {
-        std::cout << "Test '";
-    }
-
-
-    std::cout << testName << "' (" << sourceInfo <<  ")" << std::endl << std::endl;
-    std::cout << "    failed at " << failureSourceInfo;
-
-    if(text)
-    {
-        std::cout << ": " << text;
-    }
-
-    std::cout << std::endl << std::endl;
+    std::cout << std::endl << "Test '"  << testName << "' (" << sourceInfo <<  ")" << std::endl << std::endl;
+    std::cout << "    failed at " << failureSourceInfo << (text ? std::string(": ") + text : std::string("")) << std::endl << std::endl;
 }
 
-void PrintfOutput::reportFinal(uint32_t normal, uint32_t failure, uint32_t synthetic)
+void PrintfOutput::reportFinal(uint32_t normal, uint32_t failure)
 {
     std::cout << std::endl << std::endl;
 
     if(failure)
     {
-        if(synthetic)
-        {
-            std::cout << "ERROR: " << failure << " of " << normal << " regular and " << synthetic << " synthetic tests failed !";
-        }
-        else
-        {
-            std::cout << "ERROR: " << failure << " of " << normal << " tests failed !";
-        }
+        std::cout << "ERROR: " << failure << " of " << normal << " tests failed !";
+    }
+    else if(normal)
+    {
+        std::cout << "OK: all " << normal << " tests have been ran successfully.";
     }
     else
     {
-        if(normal)
-        {
-            if(synthetic)
-            {
-                std::cout << "OK: all " << normal << " regular and " << synthetic << " synthetic tests have been ran successfully.";
-            }
-            else
-            {
-                std::cout << "OK: all " << normal << " tests have been ran successfully.";
-            }
-        }
-        else
-        {
-            std::cout << "No tests registered to run !";
-        }
+        std::cout << "No tests registered to run !";
     }
 
     std::cout << std::endl << std::endl;

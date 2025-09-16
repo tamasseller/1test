@@ -20,51 +20,34 @@
 #ifndef REGISTRY_H_
 #define REGISTRY_H_
 
-#include "data/LinkedList.h"
+namespace test {
 
-namespace pet {
+struct TestHandle
+{
+    virtual void runTest() = 0;
+    virtual const char* getSourceInfo() const = 0;
+    virtual const char* getName() const = 0;
+    inline virtual ~TestHandle() {}
 
-template<class Interface>
-class Registry {
-public:
-    class ElementBase: public Interface {
-        friend LinkedPtrList<ElementBase*>;
-        ElementBase *next;
-    protected:
-        ElementBase() {
-            Registry::add(this);
-        }
-    };
-
-private:
-    typedef LinkedPtrList<ElementBase*> List;
-    static List list;
-public:
-    template <class Child>
-    class StaticElement: public ElementBase {
-    protected:
-        static Child instance;
-    };
-
-    static void add(ElementBase* item) {
-        list.add(item);
-    }
-
-    static void clear() {
-        list.clear();
-    }
-
-    static typename LinkedPtrList<ElementBase*>::Iterator iterator() {
-        return list.iterator();
-    }
+    TestHandle* const next;
+    inline TestHandle(decltype(next) next): next(next) {}
 };
 
-template<class Interface>
-typename Registry<Interface>::List Registry<Interface>::list;
+struct Registry {
+    static inline TestHandle* first;
 
-template <class Interface>
+    template <class Child>
+    struct StaticElement: TestHandle {
+        static Child instance;
+
+        inline StaticElement(): TestHandle(first) {
+            first = this;
+        }
+    };
+};
+
 template <class Child>
-Child Registry<Interface>::StaticElement<Child>::instance;
+Child Registry::StaticElement<Child>::instance;
 
 }
 

@@ -17,15 +17,15 @@
  *
  *******************************************************************************/
 
-#include "1test/TestRunner.h"
-#include "1test/TestOutput.h"
+#include "TestRunner.h"
+#include "TestOutput.h"
 
 #include <cstring>
 #include <iostream>
 #include <list>
 #include <algorithm>
 
-using namespace pet;
+using namespace test;
 
 struct FailureRecord
 {
@@ -52,22 +52,18 @@ struct FailureRecord
 
 bool printActualFailureRecords = false;
 
-int normalExpected = 58;
-int syntheticExpected = 10;
+int testsExpected = 48;
 
 std::list<FailureRecord> expectedFailures
 {
     FailureRecord("BodyNotOk@Group", "TestGroups.cpp:47", "TestGroups.cpp:28", "Expectation: 'ok' failed"),
     FailureRecord("CapacityOverload@Mock", "TestMock.cpp:196", "TestMock.cpp:199", "Mock - pool is full"),
-    FailureRecord("CheckAlways@FailureInjector", "TestFailureInjector.cpp:54", "TestFailureInjector.cpp:56", "Expectation: 'FailureInjector::shouldSimulateError()' failed"),
-    FailureRecord("CheckFailSynthetic@FailureInjector", "TestFailureInjector.cpp:44", "TestFailureInjector.cpp:46", "Expectation: 'FailureInjector::shouldSimulateError()' failed"),
     FailureRecord("CheckFalse", "TestNoGroup.cpp:29", "TestNoGroup.cpp:30", "Expectation: 'false' failed"),
     FailureRecord("CheckWithText", "TestNoGroup.cpp:41", "TestNoGroup.cpp:42", "Expectation: '\"Message can be hacked here\", true == false' failed"),
     FailureRecord("DisabledIndependentUnexpected@Mock", "TestMock.cpp:189", "--- Finalization ---", "Mock - unmet expectations"),
     FailureRecord("EmptyMessageFailure", "TestNoGroup.cpp:33", "TestNoGroup.cpp:34", ""),
     FailureRecord("Incomplete@Mock", "TestMock.cpp:31", "--- Finalization ---", "Mock - unmet expectations"),
     FailureRecord("IndependentSourcesFail@Mock", "TestMock.cpp:72", "TestMock.cpp:75", "Mock - unexpected call"),
-    FailureRecord("MockAlways@FailureInjector", "TestFailureInjector.cpp:84", "TestFailureInjector.cpp:87", "Mock - unexpected call"),
     FailureRecord("MultipleIncomplete@Mock", "TestMock.cpp:44", "--- Finalization ---", "Mock - unmet expectations"),
     FailureRecord("NonEmptyMessageFailure", "TestNoGroup.cpp:37", "TestNoGroup.cpp:38", "NonEmpty"),
     FailureRecord("ParametricTest2@ParametricGroup1", "TestGenericSuite.cpp:41", "TestGenericSuite.cpp:43", "Expectation: '!this->ok' failed"),
@@ -97,7 +93,6 @@ struct MetaTestOutput: public TestOutput
     uint32_t progress = 0;
     uint32_t normal = 0;
     uint32_t failed = 0;
-    uint32_t synthetic = 0;
 
     std::list<FailureRecord> failures;
 
@@ -105,7 +100,7 @@ struct MetaTestOutput: public TestOutput
         progress++;
     }
 
-    virtual void reportTestFailure(uint32_t rerunId, const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char* text) override
+    virtual void reportTestFailure(const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char* text) override
     {
         FailureRecord record(testName, sourceInfo, failureSourceInfo, text);
 
@@ -115,87 +110,66 @@ struct MetaTestOutput: public TestOutput
         failures.push_back(record);
     }
 
-    virtual void reportFinal(uint32_t normal, uint32_t failure, uint32_t synthetic) override
+    virtual void reportFinal(uint32_t normal, uint32_t failure) override
     {
         this->normal = normal;
         this->failed = failure;
-        this->synthetic = synthetic;
     }
 
     virtual inline ~MetaTestOutput() {}
 };
 
-struct MetaTestPlugin: pet::TestPlugin
-{
-    int before = 0, after = 0;
-
-    virtual void beforeTest() {
-        before++;
-    }
-
-    virtual void afterTest(bool) {
-        after++;
-    }
-
-    inline virtual ~MetaTestPlugin() {}
-};
-
 int main(int ac, char** av)
 {
-    MetaTestOutput output;
+    MetaTestOutput output1, output2;
 
     int ret = 0;
 
-    auto dotsExpected = normalExpected + syntheticExpected;
-
-    MetaTestPlugin plugin;
-    pet::TestRunner::installPlugin(&plugin);
-
-    if(pet::TestRunner::runAllTests(&output) != -1)
+    if(test::TestRunner::runAllTests(&output1, "*Sanit?") == false)
     {
         std::cerr << "runAllTests return value error" << std::endl;
         ret = -1;
     }
-    else if(normalExpected != output.normal)
+    else if(1 != output1.normal)
     {
-        std::cerr << "number of tests error (expected " << normalExpected << " got " << output.normal << ")" << std::endl;
+        std::cerr << "number of tests error (expected " << testsExpected << " got " << output2.normal << ")" << std::endl;
         ret = -1;
     }
-    else if(syntheticExpected != output.synthetic)
+    else if(test::TestRunner::runAllTests(&output2) == true)
     {
-        std::cerr << "number of synthetic tests error (expected " << syntheticExpected << " got " << output.synthetic << ")" << std::endl;
+        std::cerr << "runAllTests return value error" << std::endl;
         ret = -1;
     }
-    else if(dotsExpected != output.progress)
+    else if(testsExpected != output2.normal)
     {
-        std::cerr << "progress reporting error (expected " << dotsExpected << " got " << output.progress << ")" << std::endl;
+        std::cerr << "number of tests error (expected " << testsExpected << " got " << output2.normal << ")" << std::endl;
         ret = -1;
     }
-    else if(expectedFailures.size() != output.failed)
+    else if(testsExpected != output2.progress)
     {
-        std::cerr << "final number of failures reporting error (expected " << expectedFailures.size() << " got " << output.failed << ")" << std::endl;
+        std::cerr << "progress reporting error (expected " << testsExpected << " got " << output2.progress << ")" << std::endl;
         ret = -1;
     }
-    else if(expectedFailures.size() != output.failures.size())
+    else if(expectedFailures.size() != output2.failed)
     {
-        std::cerr << "number of failures error (expected " << expectedFailures.size() << " got " << output.failures.size() << ")" << std::endl;
+        std::cerr << "final number of failures reporting error (expected " << expectedFailures.size() << " got " << output2.failed << ")" << std::endl;
         ret = -1;
     }
-    else if(plugin.before != dotsExpected || plugin.after != dotsExpected)
+    else if(expectedFailures.size() != output2.failures.size())
     {
-        std::cerr << "plugin error (expected " << dotsExpected << " got " << plugin.before << " calls before test and "<< plugin.after << " after)" << std::endl;
+        std::cerr << "number of failures error (expected " << expectedFailures.size() << " got " << output2.failures.size() << ")" << std::endl;
         ret = -1;
     }
     else
     {
         for(auto &x: expectedFailures)
         {
-            auto y = std::find_if(output.failures.begin(), output.failures.end(), [&](const FailureRecord& one)
+            auto y = std::find_if(output2.failures.begin(), output2.failures.end(), [&](const FailureRecord& one)
             {
                 return one.testName == x.testName;
             });
 
-            if(y == output.failures.end())
+            if(y == output2.failures.end())
             {
                 std::cerr << "missing failure (" << x.testName << ")" << std::endl;
                 ret = -1;
@@ -224,8 +198,7 @@ int main(int ac, char** av)
 
         if(!ret)
         {
-            std::cerr << "OK (expected and got " << output.failures.size() << " failures out of " << normalExpected << " normal and "
-            << syntheticExpected << " synthetic tests with correct reports)" << std::endl;
+            std::cerr << "OK (expected and got " << output2.failures.size() << " failures out of " << testsExpected << " tests with correct reports)" << std::endl;
         }
     }
 

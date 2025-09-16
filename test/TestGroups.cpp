@@ -17,7 +17,7 @@
  *
  *******************************************************************************/
 
-#include "1test/Test.h"
+#include "Test.h"
 
 TEST_GROUP(Group) {
     bool x = false;

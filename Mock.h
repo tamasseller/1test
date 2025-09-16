@@ -36,7 +36,7 @@
 #define EXPECT_POOL_SIZE    512
 #endif
 
-namespace pet {
+namespace test {
 
 /**
  * Function that calculates the java String hash of a C string.
@@ -356,7 +356,7 @@ class Mock {
         /**
          * Static pointer to the current test if the current mock category is disabled.
          */
-        static TestInterface* disabledForTest;
+        static TestHandle* disabledForTest;
 
         typedef ExpectPool<EXPECT_POOL_SIZE> Pool;
 
@@ -388,7 +388,7 @@ class Mock {
          *
          * Returns a _MockDecorator_ carrying the error if there is any.
          */
-        inline static MockDecorator call(const char* str, const char* srcInfo, void (*fail)(const char* sourceInfo, const char* text) = &pet::TestRunner::failTest);
+        inline static MockDecorator call(const char* str, const char* srcInfo, void (*fail)(const char* sourceInfo, const char* text) = &test::TestRunner::failTest);
 
         /**
          * Enable this mock category.
@@ -411,7 +411,7 @@ class Mock {
 };
 
 template<uintptr_t hash>
-TestInterface* Mock<hash>::disabledForTest = nullptr;
+TestHandle* Mock<hash>::disabledForTest = nullptr;
 
 
 template<uintptr_t hash>
@@ -428,13 +428,13 @@ inline MockDecorator Mock<hash>::expect(const char* str, const char* srcInfo)
      * no modification are made to the buffer.
      */
     if(disabledForTest == TestRunner::getCurrentTest())
-        return MockDecorator(&nopOutput, srcInfo, pet::TestRunner::failTestAlways);
+        return MockDecorator(&nopOutput, srcInfo, test::TestRunner::failTest);
 
     /*
      * Decorator _withParam_ methods shall use the
      * _ExpectPool::expect_ method for writing the hashes.
      */
-    MockDecorator ret(&MockExpectPool::expect, srcInfo, pet::TestRunner::failTestAlways);
+    MockDecorator ret(&MockExpectPool::expect, srcInfo, test::TestRunner::failTest);
 
     /*
      * Write the category hash first.
@@ -504,21 +504,21 @@ inline void Mock<hash>::disable() {
 }
 
 /// Mock category class access facade (see _Mock_ for details).
-#define MOCK(name) pet::Mock<pet::javaHash(#name)>
+#define MOCK(name) test::Mock<test::javaHash(#name)>
 
 /// Mock _expect_ method facade for source location injection (see _Mock::expect_ for details).
 #define EXPECT(name) expect(#name, INTERNAL_AT())
 
 /// Mock _call_ method facade for source location injection (see _Mock::expect_ for details).
-#define CALL(name) call(#name, INTERNAL_AT(), &pet::TestRunner::failTest)
+#define CALL(name) call(#name, INTERNAL_AT(), &test::TestRunner::failTest)
 
 /// Mock _call_ method facade for source location injection (see _Mock::expect_ for details).
-#define CALL_ALWAYS(name) call(#name, INTERNAL_AT(), &pet::TestRunner::failTestAlways)
+#define CALL_ALWAYS(name) call(#name, INTERNAL_AT(), &test::TestRunner::failTestAlways)
 
 /// Mock _expect_ method facade for source location injection (see _Mock::expect_ for details).
 #define EXPECTNC(name) expect(name, INTERNAL_AT())
 
 /// Mock _call_ method facade for source location injection (see _Mock::expect_ for details).
-#define CALLNC(name) call(name, INTERNAL_AT(), pet::TestRunner::failTest)
+#define CALLNC(name) call(name, INTERNAL_AT(), test::TestRunner::failTest)
 
 #endif /* MOCK_H_ */

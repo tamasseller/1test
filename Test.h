@@ -36,18 +36,18 @@
 #define IGNORE_TEST(group, name)        IGNORE_TEST2(group, name)
 #endif
 
-#define FAIL(text)                      pet::TestRunner::failTest(INTERNAL_AT(), text)
-#define FAIL_ALWAYS(text)               pet::TestRunner::failTestAlways(INTERNAL_AT(), text)
+#define FAIL(text)                      test::TestRunner::failTest(INTERNAL_AT(), text)
+#define FAIL_ALWAYS(text)               test::TestRunner::failTestAlways(INTERNAL_AT(), text)
 
 #define CHECK_FAIL_TEXT(...)            ("Expectation: '" INTERNAL_STRINGIFY(__VA_ARGS__) "' failed")
-#define CHECK(...)                      pet::TestRunner::checkExpectation((__VA_ARGS__), INTERNAL_AT(), CHECK_FAIL_TEXT(__VA_ARGS__))
-#define CHECK_ALWAYS(...)               pet::TestRunner::checkExpectationAlways((__VA_ARGS__), INTERNAL_AT(), CHECK_FAIL_TEXT(__VA_ARGS__))
+#define CHECK(...)                      test::TestRunner::checkExpectation((__VA_ARGS__), INTERNAL_AT(), CHECK_FAIL_TEXT(__VA_ARGS__))
+#define CHECK_ALWAYS(...)               test::TestRunner::checkExpectationAlways((__VA_ARGS__), INTERNAL_AT(), CHECK_FAIL_TEXT(__VA_ARGS__))
 
 #define TEST_SETUP()                    inline void testSetup()
 #define TEST_TEARDOWN()                 inline void testTeardown()
 
 #define TEST_GROUP(name)                                                                \
-struct INTERNAL_TEST_GROUP_NAME(name): public pet::TestGroupBase
+struct INTERNAL_TEST_GROUP_NAME(name): public test::TestGroupBase
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -80,7 +80,7 @@ TEST_GROUP(_dummy_) {};
 
 #define INTERNAL_TEST_CLASS_HEADER(name, group, parent)                                 \
 struct INTERNAL_TEST_CLASS_NAME(name, group):                                           \
-    public pet::TestBase<INTERNAL_TEST_CLASS_NAME(name, group)>,                        \
+    public test::TestBase<INTERNAL_TEST_CLASS_NAME(name, group)>,                        \
     public INTERNAL_TEST_GROUP_NAME(parent)                                             \
 
 
@@ -102,7 +102,7 @@ struct INTERNAL_TEST_CLASS_NAME(name, group):                                   
                                                                                         \
     virtual void runTest() override                                                     \
     {                                                                                   \
-        using Base = pet::TestBase<INTERNAL_TEST_CLASS_NAME(name, group)>;              \
+        using Base = test::TestBase<INTERNAL_TEST_CLASS_NAME(name, group)>;              \
         Base::instance.dummy();                                                   		\
         Base::run();                                                                    \
     }                                                                                   \

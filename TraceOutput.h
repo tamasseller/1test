@@ -24,15 +24,15 @@
 
 class TestTraceTag {};
 
-namespace pet {
+namespace test {
 
 class TraceOutput: public TestOutput
 {
 protected:
     int testCounter = 0;
-    virtual void reportProgress(const char* testName, bool isSynthetic) override;
-    virtual void reportTestFailure(uint32_t rerunIdx, const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char *text) override;
-    virtual void reportFinal(uint32_t normal, uint32_t failure, uint32_t synthetic) override;
+    virtual void reportProgress(const char* testName) override;
+    virtual void reportTestFailure(const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char *text) override;
+    virtual void reportFinal(uint32_t normal, uint32_t failure) override;
     virtual inline ~TraceOutput() {}
 
 public:

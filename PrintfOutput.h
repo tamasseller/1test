@@ -22,14 +22,14 @@
 
 #include "TestOutput.h"
 
-namespace pet {
+namespace test {
 
 class PrintfOutput: public TestOutput {
 protected:
     int nDots = 0;
     virtual void reportProgress() override;
-    virtual void reportTestFailure(uint32_t rerunIdx, const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char *text) override;
-    virtual void reportFinal(uint32_t normal, uint32_t failure, uint32_t synthetic) override;
+    virtual void reportTestFailure(const char* testName, const char* sourceInfo, const char *failureSourceInfo, const char *text) override;
+    virtual void reportFinal(uint32_t normal, uint32_t failure) override;
     virtual inline ~PrintfOutput() {}
 
 public:

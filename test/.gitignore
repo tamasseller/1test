@@ -1,3 +1,6 @@
-coverage
+.project
+.cproject
+.settings
 .o
-pet-meta-test
+coverage
+1test-meta-test

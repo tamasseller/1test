@@ -20,11 +20,10 @@
 #ifndef TESTRUNNER_H_
 #define TESTRUNNER_H_
 
-#include "TestInterface.h"
-#include "TestPlugin.h"
+#include "Registry.h"
 #include "TraceOutput.h"
 
-namespace pet {
+namespace test {
 
 template<class> class LinkedPtrList;
 
@@ -32,38 +31,25 @@ class TestRunner {
     template<class> friend class TestBase;
     template<class> friend class LinkedPtrList;
 
-    static TestInterface* currentTest;
+    static TestHandle* currentTest;
     static TestOutput* output;
-    static bool synthetic;
     static bool failing;
-    static LinkedPtrList<TestPlugin*> plugins;
-
-    struct Result {
-        int synthetic = 0, failed = 0;
-    };
-
-    static Result runTest(TestInterface*);
+    static bool runTest(TestHandle*);
 
 public:
-    static bool installPlugin(TestPlugin*);
-
-    static int getTestCount(const char* filter = nullptr);
-    static int runAllTests(TestOutput* output = &TraceOutput::instance, const char* filter = nullptr);
-    static inline TestInterface* getCurrentTest();
+    static bool runAllTests(TestOutput* output = &TraceOutput::instance, const char* filter = nullptr);
+    static inline TestHandle* getCurrentTest();
 
     static inline bool isFailing() { return failing; }
-    static inline bool isSynthetic() { return synthetic; }
     static void failTest(const char* sourceInfo, const char* text);
-    static void failTestAlways(const char* sourceInfo, const char* text);
     static void checkExpectation(bool condition, const char* sourceInfo, const char* text);
-    static void checkExpectationAlways(bool condition, const char* sourceInfo, const char* text);
 
     class Experimental;
 };
 
 ////////////////////////////////////////////////////////////////
 
-inline TestInterface* TestRunner::getCurrentTest() {
+inline TestHandle* TestRunner::getCurrentTest() {
     return currentTest;
 }
 

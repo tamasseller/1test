@@ -17,156 +17,143 @@
  *
  *******************************************************************************/
 
-#include "ubiquitous/Registry.h"
-
+#include "Registry.h"
 #include "TestRunner.h"
 #include "Mock.h"
-#include "FailureInjector.h"
 
 #include "setjmp.h" // Intentionally not <setjmp.h> !
 
-namespace pet {
+namespace test {
 
 static jmp_buf jmpBuff;
 
-LinkedPtrList<TestPlugin*> TestRunner::plugins;
-TestInterface* TestRunner::currentTest;
+TestHandle* TestRunner::currentTest;
 TestOutput* TestRunner::output;
-bool TestRunner::synthetic;
 bool TestRunner::failing;
 
-TestRunner::Result TestRunner::runTest(TestInterface* test)
+static auto wcMatcherRecursionLimit = 5;
+
+static bool wildcardMatcherWorker(const char* pattern, const char* input, int recLimit)
 {
-    Result ret;
+    const char *p = pattern;
+    const char *str = input;
 
-    synthetic = false;
-    failing = false;
-    FailureInjector::reset();
-    
-    while(true) 
+    while(true)
     {
-        currentTest = test;
-
-        bool failed = false;
-        if(setjmp(jmpBuff))
+        switch(*p)
         {
-            ret.failed++;
-            failing = false;
-            failed = true;
-        }
-        else
-        {
-            for(auto pluginIt = plugins.iterator(); pluginIt.current(); pluginIt.step())
+        case '?':
+            if(!*str)
             {
-                pluginIt.current()->beforeTest();
+                return false;
             }
 
-            currentTest->runTest();
-        }
-
-        for(auto pluginIt = plugins.iterator(); pluginIt.current(); pluginIt.step())
-        {
-            pluginIt.current()->afterTest(failed);
-        }
-
-        output->reportProgress(currentTest->getName(), synthetic);
-
-        if (!synthetic)
-        {
-            FailureInjector::firstRunDone();
-        }
-
-        if(!FailureInjector::hasMore())
-        {
+            p++;
+            str++;
             break;
+        case '*':
+            if(!recLimit)
+            {
+                return false;
+            }
+
+            do 
+            {
+                p++;
+            }
+            while(*p == '*');
+
+            do
+            {
+                if(wildcardMatcherWorker(p, str, recLimit - 1))
+                {
+                    return true;
+                }
+            }
+            while(*str++);
+
+            return false;
+
+        default:
+            if(*p != *str)
+            {
+                return false;
+            }
+
+            if(*p++ == '\0')
+            {
+                return true;
+            }
+
+            str++;
         }
-
-        currentTest->reset();
-
-        FailureInjector::step();
-
-        if(!synthetic)
-        {
-            if(failed)
-                break;
-
-            synthetic = true;
-        }
-
-        ret.synthetic++;
     }
-
-    return ret;
 }
 
-int TestRunner::runAllTests(TestOutput* output, const char* filter)
+bool TestRunner::runTest(TestHandle* test)
+{
+    failing = false;
+    currentTest = test;
+
+    bool failed = false;
+    if(setjmp(jmpBuff))
+    {
+        failing = false;
+        failed = true;
+    }
+    else
+    {
+        currentTest->runTest();
+    }
+
+    output->reportProgress(currentTest->getName());
+
+    return !failed;
+}
+
+bool TestRunner::runAllTests(TestOutput* output, const char* filter)
 {
     TestRunner::output = output;
-    volatile unsigned int run = 0, failed = 0, synthetic = 0;
+    volatile unsigned int run = 0, failed = 0;
 
-    for(auto it = Registry<TestInterface>::iterator(); it.current(); it.step())
+    for(auto it = Registry::first; it; it = it->next)
     {
-        if(!filter || it.current()->matches(filter))
+        if(!filter || wildcardMatcherWorker(filter, it->getName(), wcMatcherRecursionLimit))
         {
-            auto ret = runTest(it.current());
-            failed = failed + ret.failed;
-            synthetic = synthetic + ret.synthetic;
-            run = run + 1;
+            if(!runTest(it))
+            {
+                failed++;
+            }
+
+            run++;
         }
     }
 
     currentTest = nullptr;
     TestRunner::output = nullptr;
 
-    output->reportFinal(run, failed, synthetic);
-    return failed ? -1 : 0;
-}
+    output->reportFinal(run, failed);
 
-int TestRunner::getTestCount(const char* filter)
-{
-    int ret = 0;
-
-    for(auto it = Registry<TestInterface>::iterator(); it.current(); it.step())
-    {
-        if(!filter || it.current()->matches(filter))
-        {
-            ret++;
-        }
-    }
-
-    return ret;
-}
-
-bool TestRunner::installPlugin(TestPlugin* plugin)  {
-    return plugins.add(plugin);
-}
-
-void TestRunner::failTestAlways(const char* sourceInfo, const char* text)
-{
-    if(!failing)
-    {
-        failing = true;
-        output->reportTestFailure(FailureInjector::getRerunOrdinal(), currentTest->getName(), currentTest->getSourceInfo(), sourceInfo, text);
-        longjmp(jmpBuff, 1);
-    }
+    return failed == 0;
 }
 
 void TestRunner::failTest(const char* sourceInfo, const char* text)
 {
-    if(!synthetic)
-        failTestAlways(sourceInfo, text);
-}
-
-void TestRunner::checkExpectationAlways(bool condition, const char* sourceInfo, const char* text)
-{
-    if(!condition)
-        failTestAlways(sourceInfo, text);
+    if(!failing)
+    {
+        failing = true;
+        output->reportTestFailure(currentTest->getName(), currentTest->getSourceInfo(), sourceInfo, text);
+        longjmp(jmpBuff, 1);
+    }
 }
 
 void TestRunner::checkExpectation(bool condition, const char* sourceInfo, const char* text)
 {
     if(!condition)
+    {
         failTest(sourceInfo, text);
+    }
 }
 
 }
+
